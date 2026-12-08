@@ -25,7 +25,6 @@ def init_db() -> None:
             )
             """
         )
-        # Migrate older tables that lacked owner_id
         cols = [r[1] for r in conn.execute("PRAGMA table_info(reviews)").fetchall()]
         if "owner_id" not in cols:
             conn.execute("ALTER TABLE reviews ADD COLUMN owner_id TEXT DEFAULT 'demo_owner'")
