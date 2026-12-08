@@ -66,29 +66,11 @@ with tab1:
     col1, col2 = st.columns([1, 1])
     with col1:
         business_name = st.text_input("Business Name", value=biz_name_cfg)
-        st.caption("⚡ One-Click Demo Presets (Click to auto-fill):")
-        p1, p2, p3 = st.columns(3)
-        if p1.button("1⭐ Speed", use_container_width=True):
-            st.session_state["demo_author"] = "Rahul Deshmukh"
-            st.session_state["demo_rating"] = 1
-            st.session_state["demo_text"] = "Waited 45 minutes for a cold burger and nobody at the counter cared."
-            st.rerun()
-        if p2.button("2⭐ Hinglish", use_container_width=True):
-            st.session_state["demo_author"] = "Snehal Patil"
-            st.session_state["demo_rating"] = 2
-            st.session_state["demo_text"] = "Biryani kadak hoti pan service khup slow hoti ani table pan ghaan hota."
-            st.rerun()
-        if p3.button("5⭐ Marathi", use_container_width=True):
-            st.session_state["demo_author"] = "Amit Kulkarni"
-            st.session_state["demo_rating"] = 5
-            st.session_state["demo_text"] = "Khup chhan taste ani staff pan khup polite aahe! Nakki parat yeu."
-            st.rerun()
-
-        reviewer_name = st.text_input("Reviewer Name", value=st.session_state.get("demo_author", "Aarav"))
-        rating = st.slider("Star Rating", 1, 5, int(st.session_state.get("demo_rating", 1)))
+        reviewer_name = st.text_input("Reviewer Name", value="Aarav")
+        rating = st.slider("Star Rating", 1, 5, 1)
         review_text = st.text_input(
             "Customer Google Review (Press Enter to generate & save)",
-            value=st.session_state.get("demo_text", "Waited 40 minutes for cold coffee and the table was sticky."),
+            value="Waited 40 minutes for cold coffee and the table was sticky.",
             on_change=_on_review_enter,
         )
         analyze_btn = st.button("Generate Reply & Alert", type="primary")
