@@ -10,6 +10,7 @@ import urllib.parse
 import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
+import plotly.express as px
 from app.schemas import ReviewRequest
 from app.ml_inference import AspectClassifier
 from app.rag_pipeline import index_brand_docs, retrieve_brand_context
@@ -65,11 +66,29 @@ with tab1:
     col1, col2 = st.columns([1, 1])
     with col1:
         business_name = st.text_input("Business Name", value=biz_name_cfg)
-        reviewer_name = st.text_input("Reviewer Name", value="Aarav")
-        rating = st.slider("Star Rating", 1, 5, 1)
+        st.caption("⚡ One-Click Demo Presets (Click to auto-fill):")
+        p1, p2, p3 = st.columns(3)
+        if p1.button("1⭐ Speed Issue", use_container_width=True):
+            st.session_state["demo_author"] = "Rahul Deshmukh"
+            st.session_state["demo_rating"] = 1
+            st.session_state["demo_text"] = "Waited 45 minutes for a cold burger and nobody at the counter cared."
+            st.rerun()
+        if p2.button("2⭐ Hinglish Hygiene", use_container_width=True):
+            st.session_state["demo_author"] = "Snehal Patil"
+            st.session_state["demo_rating"] = 2
+            st.session_state["demo_text"] = "Biryani kadak hoti pan service khup slow hoti ani table pan ghaan hota."
+            st.rerun()
+        if p3.button("5⭐ Marathi Praise", use_container_width=True):
+            st.session_state["demo_author"] = "Amit Kulkarni"
+            st.session_state["demo_rating"] = 5
+            st.session_state["demo_text"] = "Khup chhan taste ani staff pan khup polite aahe! Nakki parat yeu."
+            st.rerun()
+
+        reviewer_name = st.text_input("Reviewer Name", value=st.session_state.get("demo_author", "Aarav"))
+        rating = st.slider("Star Rating", 1, 5, int(st.session_state.get("demo_rating", 1)))
         review_text = st.text_input(
             "Customer Google Review (Press Enter to generate & save)",
-            value="Waited 40 minutes for cold coffee and the table was sticky.",
+            value=st.session_state.get("demo_text", "Waited 40 minutes for cold coffee and the table was sticky."),
             on_change=_on_review_enter,
         )
         analyze_btn = st.button("Generate Reply & Alert", type="primary")
@@ -168,6 +187,26 @@ with tab2:
     k1.metric("Total Tracked Reviews", f"{total_revs}")
     k2.metric("Average Star Rating", f"{avg_rating} / 5.0")
     k3.metric("Critical (1-2 Star) Reviews", f"{low_ratings}")
+
+    if not df.empty and "rating" in df.columns:
+        rating_counts = (
+            df["rating"]
+            .value_counts()
+            .reindex([1, 2, 3, 4, 5], fill_value=0)
+            .reset_index()
+        )
+        rating_counts.columns = ["Stars", "Reviews"]
+        rating_counts["Stars"] = rating_counts["Stars"].astype(str) + " ⭐"
+        fig = px.bar(
+            rating_counts,
+            x="Stars",
+            y="Reviews",
+            title="Star Rating Distribution (1⭐ to 5⭐)",
+            color="Stars",
+            text="Reviews",
+        )
+        fig.update_layout(showlegend=False, height=280, margin=dict(l=10, r=10, t=40, b=10))
+        st.plotly_chart(fig, use_container_width=True)
 
     st.dataframe(df, use_container_width=True)
     if uploaded is None and st.button("🧹 Clear Live Saved Reviews (Keep Default 5)"):
