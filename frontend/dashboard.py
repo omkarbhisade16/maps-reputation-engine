@@ -18,7 +18,7 @@ from app.ml_inference import AspectClassifier
 from app.rag_pipeline import index_brand_docs, retrieve_brand_context
 from app.schemas import ReviewRequest
 
-st.set_page_config(page_title="ReputeAI — Smart Google Review Assistant", page_icon="⭐", layout="wide")
+st.set_page_config(page_title="ReputeAI â€” Smart Google Review Assistant", page_icon="â­", layout="wide")
 
 
 @st.cache_resource
@@ -39,13 +39,13 @@ if "logged_in_owner" not in st.session_state:
 # VIEW 1: CLEAN OWNER LOGIN / REGISTER PORTAL
 # =========================================================
 if not st.session_state.logged_in_owner:
-    st.markdown("## ⭐ ReputeAI — Google Maps Review Assistant")
+    st.markdown("## â­ ReputeAI â€” Google Maps Review Assistant")
     st.caption("Automatically reply to your shop's Google Maps reviews politely using your own shop rules.")
 
     left_spacer, auth_col, right_spacer = st.columns([1, 1.4, 1])
     with auth_col:
-        st.info("👋 **Quick Demo Login:** User ID: `demo_owner` | Password: `demo123`")
-        login_tab, reg_tab = st.tabs(["🔐 Business Owner Login", "🆕 Create Shop Account"])
+        st.info("ðŸ‘‹ **Quick Demo Login:** User ID: `demo_owner` | Password: `demo123`")
+        login_tab, reg_tab = st.tabs(["ðŸ” Business Owner Login", "ðŸ†• Create Shop Account"])
 
         with login_tab:
             with st.form("login_form"):
@@ -83,14 +83,14 @@ profile = get_owner_profile(owner_id)
 
 # --- Left Sidebar: Simple Shop Location & Reply Guidelines ---
 with st.sidebar:
-    st.markdown(f"### 🏪 {profile['shop_name']}")
+    st.markdown(f"### ðŸª {profile['shop_name']}")
     st.caption(f"Logged in as `{owner_id}`")
-    if st.button("🚪 Logout", use_container_width=True):
+    if st.button("ðŸšª Logout", use_container_width=True):
         st.session_state.logged_in_owner = None
         st.rerun()
 
     st.divider()
-    st.markdown("#### 📋 My Shop Guidelines")
+    st.markdown("#### ðŸ“‹ My Shop Guidelines")
     st.caption("Gemini follows these rules whenever replying to your customers.")
 
     shop_name_input = st.text_input("Shop Name", value=profile["shop_name"])
@@ -114,8 +114,8 @@ with st.sidebar:
         help="Example: Always reply politely in customer's language. Offer a free dessert on 1-2 star complaints.",
     )
 
-    if st.button("💾 Save My Guidelines", type="primary", use_container_width=True):
-        update_owner_guidelines(owner_id, shop_name_input, maps_url_input, tone_input, guidelines_input)
+    if st.button("ðŸ’¾ Save My Guidelines", type="primary", use_container_width=True):
+        update_owner_guidelines(owner_id, shop_name_input, profile.get("replier_name", shop_name_input), maps_url_input, tone_input, guidelines_input)
         os.makedirs("data/brand_knowledge", exist_ok=True)
         policy_path = f"data/brand_knowledge/{owner_id}_policy.md"
         with open(policy_path, "w", encoding="utf-8") as f:
@@ -126,24 +126,24 @@ with st.sidebar:
                 f"- Guidelines: {guidelines_input}\n"
             )
         index_brand_docs()
-        st.success("✅ Guidelines saved! Gemini will use these rules.")
+        st.success("âœ… Guidelines saved! Gemini will use these rules.")
         st.rerun()
 
 # --- Main Clean Header ---
-st.markdown(f"## ⭐ {profile['shop_name']} — Customer Review Assistant")
+st.markdown(f"## â­ {profile['shop_name']} â€” Customer Review Assistant")
 if profile.get("maps_url"):
-    st.caption(f"📍 Connected Google Maps Location: {profile['maps_url']}")
+    st.caption(f"ðŸ“ Connected Google Maps Location: {profile['maps_url']}")
 else:
-    st.caption("👈 Add your Google Maps Shop URL & Reply Guidelines in the left sidebar anytime.")
+    st.caption("ðŸ‘ˆ Add your Google Maps Shop URL & Reply Guidelines in the left sidebar anytime.")
 
-tab1, tab2 = st.tabs(["💬 Reply to Customer Review", "📊 My Shop Reviews & History"])
+tab1, tab2 = st.tabs(["ðŸ’¬ Reply to Customer Review", "ðŸ“Š My Shop Reviews & History"])
 
 # --- TAB 1: SIMPLE 2-COLUMN REVIEW RESPONDER ---
 with tab1:
     in_col, out_col = st.columns([1, 1.1], gap="large")
 
     with in_col:
-        st.markdown("#### 1️⃣ Enter Customer Review")
+        st.markdown("#### 1ï¸âƒ£ Enter Customer Review")
         reviewer_name = st.text_input("Customer Name", value="Aarav")
         rating = st.slider("Customer Star Rating", 1, 5, 2)
         review_text = st.text_area(
@@ -151,10 +151,10 @@ with tab1:
             value="Service thodi slow hoti pan food taste ekdam mast hoti!",
             height=120,
         )
-        gen_btn = st.button("✨ Generate Polite Reply", type="primary", use_container_width=True)
+        gen_btn = st.button("âœ¨ Generate Polite Reply", type="primary", use_container_width=True)
 
     with out_col:
-        st.markdown("#### 2️⃣ Ready-to-Post Polite Reply")
+        st.markdown("#### 2ï¸âƒ£ Ready-to-Post Polite Reply")
         if gen_btn and review_text.strip():
             with st.spinner("Crafting polite reply using your shop guidelines..."):
                 req = ReviewRequest(
@@ -184,19 +184,19 @@ with tab1:
                     owner_id=owner_id,
                 )
 
-            st.success("✅ Reply generated & saved to your shop history!")
+            st.success("âœ… Reply generated & saved to your shop history!")
             st.markdown("**Copy & Paste this on Google Maps** *(click top-right copy icon)*:")
             st.code(result.public_reply, language=None)
 
             st.caption(f"Detected Topic: `{', '.join(result.aspects)}`  |  Priority: `{result.urgency}`")
 
             if result.urgency == "High":
-                st.warning(f"⚠️ **Owner Alert:** {result.owner_whatsapp_alert}")
+                st.warning(f"âš ï¸ **Owner Alert:** {result.owner_whatsapp_alert}")
 
             wa_url = f"https://wa.me/?text={urllib.parse.quote(result.owner_whatsapp_alert)}"
-            st.link_button("📲 Forward Alert to My WhatsApp", wa_url)
+            st.link_button("ðŸ“² Forward Alert to My WhatsApp", wa_url)
         else:
-            st.info("👈 Enter a customer review on the left and click **✨ Generate Polite Reply**.")
+            st.info("ðŸ‘ˆ Enter a customer review on the left and click **âœ¨ Generate Polite Reply**.")
 
 # --- TAB 2: SIMPLE SHOP SUMMARY & HISTORY ---
 with tab2:
@@ -209,7 +209,7 @@ with tab2:
     m1, m2, m3 = st.columns(3)
     m1.metric("Total Replies Saved", f"{total_revs}")
     m2.metric("Average Rating", f"{avg_rating} / 5.0")
-    m3.metric("Needs Attention (1–2 ⭐)", f"{urgent_cnt}")
+    m3.metric("Needs Attention (1â€“2 â­)", f"{urgent_cnt}")
 
     if not df.empty:
         rating_counts = (
@@ -219,7 +219,7 @@ with tab2:
             .reset_index()
         )
         rating_counts.columns = ["Stars", "Reviews"]
-        rating_counts["Stars"] = rating_counts["Stars"].astype(str) + " ⭐"
+        rating_counts["Stars"] = rating_counts["Stars"].astype(str) + " â­"
         fig = px.bar(
             rating_counts,
             x="Stars",
@@ -236,15 +236,15 @@ with tab2:
         c1, c2 = st.columns([1, 1])
         with c1:
             st.download_button(
-                "⬇️ Download Reply History (CSV)",
+                "â¬‡ï¸ Download Reply History (CSV)",
                 data=df.to_csv(index=False).encode("utf-8"),
                 file_name=f"{owner_id}_review_replies.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
         with c2:
-            if st.button("🧹 Clear My Test Reviews", use_container_width=True):
+            if st.button("ðŸ§¹ Clear My Test Reviews", use_container_width=True):
                 clear_custom_reviews(owner_id=owner_id)
                 st.rerun()
     else:
-        st.info("No reviews replied yet for your shop. Go to **💬 Reply to Customer Review** to create your first reply!")
+        st.info("No reviews replied yet for your shop. Go to **ðŸ’¬ Reply to Customer Review** to create your first reply!")
