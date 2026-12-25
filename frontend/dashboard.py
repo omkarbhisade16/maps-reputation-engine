@@ -17,6 +17,7 @@ from app.llm_generator import generate_review_response
 from app.ml_inference import AspectClassifier
 from app.rag_pipeline import index_brand_docs, retrieve_brand_context
 from app.schemas import ReviewRequest
+from app.url_parser import extract_shop_from_maps_url
 
 st.set_page_config(page_title="ReputeAI — Smart Google Review Assistant", page_icon="⭐", layout="wide")
 
@@ -115,7 +116,10 @@ with st.sidebar:
     )
 
     if st.button("💾 Save My Guidelines", type="primary", use_container_width=True):
-        update_owner_guidelines(owner_id, shop_name_input, maps_url_input, tone_input, guidelines_input)
+        parsed_name, parsed_tone = extract_shop_from_maps_url(maps_url_input)
+        final_shop_name = parsed_name if (parsed_name and maps_url_input != profile.get('maps_url', '')) else shop_name_input
+        final_tone = parsed_tone if (parsed_name and maps_url_input != profile.get('maps_url', '')) else tone_input
+        update_owner_guidelines(owner_id, final_shop_name, profile.get('replier_name', final_shop_name), maps_url_input, final_tone, guidelines_input)
         os.makedirs("data/brand_knowledge", exist_ok=True)
         policy_path = f"data/brand_knowledge/{owner_id}_policy.md"
         with open(policy_path, "w", encoding="utf-8") as f:
