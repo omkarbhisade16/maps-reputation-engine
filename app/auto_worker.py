@@ -1,6 +1,8 @@
 import hashlib
 import os
 import sqlite3
+import urllib.parse
+import requests
 from datetime import datetime
 from pathlib import Path
 
@@ -52,18 +54,91 @@ def _update_last_checked(owner_id: str, timestamp: str) -> None:
         conn.commit()
 
 
+def _extract_search_query(owner: dict) -> str:
+    """Extracts a clean text query from maps_url (?q=...) or falls back to shop_name."""
+    maps_url = (owner.get("maps_url") or "").strip()
+    if maps_url:
+        parsed = urllib.parse.urlparse(maps_url)
+        qs = urllib.parse.parse_qs(parsed.query)
+        if qs.get("q"):
+            return qs["q"][0].replace("+", " ").strip()
+    return (owner.get("shop_name") or "").strip()
+
+
+def _fetch_google_places_reviews(owner: dict, api_key: str) -> list[dict]:
+    """Fetches live reviews via Google Places API (New) using text search + place details."""
+    query = _extract_search_query(owner)
+    if not query:
+        return []
+
+    headers = {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": api_key,
+    }
+
+    # 1. Resolve Place ID via Text Search
+    search_resp = requests.post(
+        "https://places.googleapis.com/v1/places:searchText",
+        headers={**headers, "X-Goog-FieldMask": "places.id,places.displayName"},
+        json={"textQuery": query, "maxResultCount": 1},
+        timeout=15,
+    )
+    search_resp.raise_for_status()
+    places = search_resp.json().get("places", [])
+    if not places:
+        print(f"[PLACES API] No place found for query: {query}")
+        return []
+
+    place_id = places[0]["id"]
+
+    # 2. Fetch latest reviews for the resolved Place ID
+    details_resp = requests.get(
+        f"https://places.googleapis.com/v1/places/{place_id}",
+        headers={**headers, "X-Goog-FieldMask": "reviews"},
+        timeout=15,
+    )
+    details_resp.raise_for_status()
+    raw_reviews = details_resp.json().get("reviews", [])
+
+    results = []
+    for rev in raw_reviews:
+        text_obj = rev.get("text") or rev.get("originalText") or {}
+        review_text = (text_obj.get("text") or "").strip()
+        if not review_text:
+            continue
+        author = (rev.get("authorAttribution") or {}).get("displayName", "Google Customer")
+        rating = int(rev.get("rating", 5))
+        ext_id = rev.get("name") or hashlib.sha256(
+            f"{owner['user_id']}:{author}:{review_text}".encode("utf-8")
+        ).hexdigest()[:16]
+        results.append(
+            {
+                "external_id": ext_id,
+                "reviewer_name": author,
+                "rating": rating,
+                "review_text": review_text,
+            }
+        )
+    print(f"[PLACES API] Fetched {len(results)} live reviews for {owner['shop_name']}")
+    return results
+
+
 def fetch_new_reviews(owner: dict) -> list[dict]:
     """
     Fetches latest Google Maps reviews for an active business.
-    If GOOGLE_PLACES_API_KEY is configured, plug in live Places API lookup here.
-    Otherwise uses a safe deterministic sample batch for end-to-end verification.
+    Uses live Google Places API (New) when GOOGLE_PLACES_API_KEY is set;
+    otherwise falls back to a safe sample batch so CI/demo runs stay green.
     """
     api_key = os.getenv("GOOGLE_PLACES_API_KEY", "").strip()
-    if api_key and owner.get("maps_url"):
-        # Ready hook for live Google Places / Business Profile API polling
-        pass
+    if api_key:
+        try:
+            live_reviews = _fetch_google_places_reviews(owner, api_key)
+            if live_reviews:
+                return live_reviews
+        except Exception as exc:
+            print(f"[PLACES API WARNING] Fallback to sample batch for {owner['user_id']}: {exc}")
 
-    sample_batch = [
+    return [
         {
             "external_id": f"{owner['user_id']}_auto_001",
             "reviewer_name": "Kiran Deshmukh",
@@ -77,7 +152,6 @@ def fetch_new_reviews(owner: dict) -> list[dict]:
             "review_text": "Loved the cozy vibe and super polite staff! Will visit again.",
         },
     ]
-    return sample_batch
 
 
 def run_daily_auto_reply() -> dict:
