@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 
@@ -21,7 +22,7 @@ def init_db() -> None:
                 urgency TEXT NOT NULL,
                 public_reply TEXT NOT NULL,
                 owner_alert TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
@@ -31,17 +32,18 @@ def init_db() -> None:
 
         cur = conn.execute("SELECT COUNT(*) FROM reviews WHERE owner_id = 'demo_owner'")
         if cur.fetchone()[0] == 0:
+            now_ts = datetime.now(timezone.utc).isoformat()
             seeds = [
-                ("demo_owner", "Koregaon Brew & Bites", "Aarav", 1, "Waited 40 minutes for cold coffee and the table was sticky.", "service_speed, hygiene", "High", "Hi Aarav, we sincerely apologize for the 40-minute wait and the table condition. Please accept a complimentary coffee & dessert voucher on your next visit.", "URGENT (1-Star): Aarav reported slow service & sticky table."),
-                ("demo_owner", "Koregaon Brew & Bites", "Sneha", 5, "Amazing espresso and super friendly baristas!", "product_quality, staff_behavior", "Low", "Thank you so much Sneha! We are thrilled you loved the espresso and our team. See you soon!", "5-Star Praise from Sneha."),
-                ("demo_owner", "Koregaon Brew & Bites", "Rohan", 2, "Pasta was overpriced and took forever to arrive.", "pricing, service_speed", "High", "Hi Rohan, thank you for your feedback. We are sorry for the delay and value experience—we would love to make it right on your next visit.", "URGENT (2-Star): Rohan flagged pricing & delay."),
-                ("demo_owner", "Koregaon Brew & Bites", "Priya", 4, "Cozy ambience and great cold brew, slightly crowded on weekends.", "product_quality", "Low", "Thanks Priya! Glad you enjoyed the cold brew and ambience. We look forward to welcoming you again!", "4-Star Review from Priya."),
-                ("demo_owner", "Koregaon Brew & Bites", "Vikram", 2, "Washroom was not clean and staff seemed distracted.", "hygiene, staff_behavior", "High", "Hi Vikram, we deeply apologize for the hygiene lapse. Our manager has addressed this immediately—please allow us to host you with a complimentary treat.", "URGENT (2-Star): Vikram reported washroom hygiene issue."),
+                ("demo_owner", "Koregaon Brew & Bites", "Aarav", 1, "Waited 40 minutes for cold coffee and the table was sticky.", "service_speed, hygiene", "High", "Hi Aarav, we sincerely apologize for the 40-minute wait and the table condition. Please accept a complimentary coffee & dessert voucher on your next visit.", "URGENT (1-Star): Aarav reported slow service & sticky table.", now_ts),
+                ("demo_owner", "Koregaon Brew & Bites", "Sneha", 5, "Amazing espresso and super friendly baristas!", "product_quality, staff_behavior", "Low", "Thank you so much Sneha! We are thrilled you loved the espresso and our team. See you soon!", "5-Star Praise from Sneha.", now_ts),
+                ("demo_owner", "Koregaon Brew & Bites", "Rohan", 2, "Pasta was overpriced and took forever to arrive.", "pricing, service_speed", "High", "Hi Rohan, thank you for your feedback. We are sorry for the delay and value experience—we would love to make it right on your next visit.", "URGENT (2-Star): Rohan flagged pricing & delay.", now_ts),
+                ("demo_owner", "Koregaon Brew & Bites", "Priya", 4, "Cozy ambience and great cold brew, slightly crowded on weekends.", "product_quality", "Low", "Thanks Priya! Glad you enjoyed the cold brew and ambience. We look forward to welcoming you again!", "4-Star Review from Priya.", now_ts),
+                ("demo_owner", "Koregaon Brew & Bites", "Vikram", 2, "Washroom was not clean and staff seemed distracted.", "hygiene, staff_behavior", "High", "Hi Vikram, we deeply apologize for the hygiene lapse. Our manager has addressed this immediately—please allow us to host you with a complimentary treat.", "URGENT (2-Star): Vikram reported washroom hygiene issue.", now_ts),
             ]
             conn.executemany(
                 """
-                INSERT INTO reviews (owner_id, business_name, reviewer_name, rating, review_text, aspects, urgency, public_reply, owner_alert)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO reviews (owner_id, business_name, reviewer_name, rating, review_text, aspects, urgency, public_reply, owner_alert, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 seeds,
             )
@@ -60,13 +62,28 @@ def save_review(
     owner_id: str = "demo_owner",
 ) -> None:
     init_db()
+    created_at = datetime.now(timezone.utc).isoformat()
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """
-            INSERT INTO reviews (owner_id, business_name, reviewer_name, rating, review_text, aspects, urgency, public_reply, owner_alert)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO reviews (
+                owner_id, business_name, reviewer_name, rating, review_text,
+                aspects, urgency, public_reply, owner_alert, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (owner_id, business_name, reviewer_name, rating, review_text, ", ".join(aspects), urgency, public_reply, owner_alert),
+            (
+                owner_id,
+                business_name,
+                reviewer_name,
+                rating,
+                review_text,
+                ", ".join(aspects),
+                urgency,
+                public_reply,
+                owner_alert,
+                created_at,
+            ),
         )
         conn.commit()
 

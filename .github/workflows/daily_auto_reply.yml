@@ -1,0 +1,22 @@
+name: ReputeAI Daily Auto-Reply Worker
+
+on:
+  schedule:
+    - cron: "30 4 * * *" # Runs daily at 10:00 AM IST
+  workflow_dispatch:     # Allows manual 1-click test run in GitHub Actions
+
+jobs:
+  auto-reply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run Automated Review Worker
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: python -m app.auto_worker
